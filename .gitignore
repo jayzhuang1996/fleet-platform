@@ -1,0 +1,24 @@
+# Secrets — never commit these
+workers/_shared/.env
+**/.env
+**/.env.local
+**/.env.production
+
+# Python bytecode
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+
+# Local test files (invoices, receipts — may contain real client data)
+workers/invoice-extract/files*/
+workers/invoice-extract/files_*/
+
+# macOS
+.DS_Store
+
+# Node (for portal if it ever uses npm)
+node_modules/
+
+# Build artifacts
+dist/
+.next/

@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<title>GeoTab Telematics Pipeline — Scenarios</title>
+<style>
+:root {
+  --bg: #0c1321;
+  --surface: #111927;
+  --surface2: #161f30;
+  --border: #1e2d45;
+
+  --blue: #3b82f6;
+  --blue-dim: #0d1e3a;
+  --green: #22c55e;
+  --green-dim: #081a0e;
+  --violet: #8b5cf6;
+  --violet-dim: #170a30;
+  --amber: #f59e0b;
+  --amber-dim: #1c1200;
+  --red: #f87171;
+  --red-dim: #1c0808;
+  --orange: #fb923c;
+  --orange-dim: #1c0e00;
+  --slate: #64748b;
+  --teal: #2dd4bf;
+  --teal-dim: #001f1c;
+
+  --text: #e2e8f0;
+  --text-2: #94a3b8;
+  --text-3: #475569;
+
+  --mono: 'SF Mono','Fira Code','Cascadia Code',ui-monospace,monospace;
+  --sans: -apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;
+  --r: 6px;
+}
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 28px 32px;
+}
+
+.page-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.page-title::after { content:''; flex:1; height:1px; background:var(--border); }
+.page-sub {
+  font-size: 11px;
+  color: var(--text-2);
+  margin-bottom: 28px;
+  padding-left: 2px;
+}
+
+.sec { font-family:var(--mono); font-size:9px; letter-spacing:.18em; text-transform:uppercase; color:var(--text-3); margin-bottom:12px; }
+
+/* ══════════════════════════
+   PIPELINE — the destination
+   (shared by all scenarios)
+══════════════════════════ */
+.pipeline {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 36px;
+}
+
+.pipe-block {
+  flex: 1;
+  padding: 14px 16px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pipe-block:last-child { border-right: none; }
+
+.pipe-arrow {
+  flex: 0 0 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  padding: 4px;
+}
+.pipe-arrow-line {
+  width: 80%;
+  height: 1px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.pipe-arrow-line::before { content:''; flex:1; height:1px; background:var(--violet); }
+.pipe-arrow-line::after  { content:'▶'; font-size:9px; color:var(--violet); margin-left:2px; }
+.pipe-arrow-lbl { font-family:var(--mono); font-size:8px; color:var(--violet); opacity:.6; text-align:center; }
+
+.p-tag {
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.p-name   { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+.p-detail { font-size: 10px; color: var(--text-2); line-height: 1.6; }
+.p-mono   { font-family: var(--mono); font-size: 9px; color: var(--text-3); line-height: 1.9; margin-top: 4px; }
+
+/* ══════════════════════════
+   SCENARIO CARDS
+══════════════════════════ */
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* header */
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+.card-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.card-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.card-title { font-size: 12px; font-weight: 600; margin-left: auto; text-align: right; }
+
+/* status badge */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 3px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+/* situation + pipeline connection */
+.card-body {
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.situation {
+  font-size: 11px;
+  color: var(--text-2);
+  line-height: 1.6;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.situation strong { color: var(--text); font-weight: 600; }
+
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.flow-step {
+  display: flex;
+  gap: 9px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-2);
+  align-items: flex-start;
+}
+.flow-n {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-3);
+  min-width: 16px;
+  padding-top: 1px;
+  flex-shrink: 0;
+}
+.flow-step em   { font-style:normal; color:var(--text); font-weight:500; }
+.flow-step .nt  { font-style:italic; color:var(--text-3); font-size:10px; }
+.flow-step .ok  { color: var(--green); font-weight: 600; }
+.flow-step .warn { color: var(--amber); font-weight: 600; }
+.flow-step .err { color: var(--red); font-weight: 600; }
+
+/* outcome bar */
+.outcome {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.outcome-icon { font-size: 13px; flex-shrink:0; margin-top:1px; }
+.outcome-text { color: var(--text-2); }
+.outcome-text strong { font-weight:600; }
+
+/* ══════════════════════════
+   DEGRADED MODE NOTE
+══════════════════════════ */
+.degraded-note {
+  margin-top: 14px;
+  background: var(--amber-dim);
+  border: 1px solid var(--amber);
+  border-radius: 6px;
+  padding: 13px 16px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.dn-icon { font-size: 16px; flex-shrink:0; }
+.dn-body { display:flex; flex-direction:column; gap:5px; }
+.dn-title { font-size:12px; font-weight:700; color:var(--amber); }
+.dn-text  { font-size:11px; color:var(--text-2); line-height:1.6; }
+.dn-text em { font-style:normal; color:var(--text); font-weight:500; }
+</style>
+
+<div class="page-title">GeoTab Telematics Pipeline — Client Scenarios</div>
+<div class="page-sub">How data reaches your Supabase warehouse depending on the client's existing setup</div>
+
+<!-- ── THE DESTINATION (always the same) ── -->
+<div class="sec">The pipeline destination — same for every client</div>
+
+<div class="pipeline">
+
+  <div class="pipe-block">
+    <div class="p-tag" style="color:var(--green)">MyGeotab DB</div>
+    <div class="p-name">Client's database</div>
+    <div class="p-detail">One per client. Isolated. Jay has a service account with admin clearance. GPS, trips, engine faults, exceptions, DTC codes — all land here.</div>
+  </div>
+
+  <div class="pipe-arrow">
+    <div class="pipe-arrow-line"></div>
+    <div class="pipe-arrow-lbl">GetFeed<br>30 s poll</div>
+  </div>
+
+  <div class="pipe-block">
+    <div class="p-tag" style="color:var(--violet)">Railway — Polling Worker</div>
+    <div class="p-name">Adaptive poller</div>
+    <div class="p-detail">Calls GetFeed per client. Tracks <span style="font-family:var(--mono);font-size:9px">toVersion</span> token in Supabase so it never re-processes. Handles 50+ clients in a single process loop.</div>
+  </div>
+
+  <div class="pipe-arrow">
+    <div class="pipe-arrow-line"></div>
+    <div class="pipe-arrow-lbl">write rows<br>+client_id</div>
+  </div>
+
+  <div class="pipe-block">
+    <div class="p-tag" style="color:var(--violet)">Supabase Warehouse</div>
+    <div class="p-name">Multi-tenant store</div>
+    <div class="p-detail">Every row tagged <span style="font-family:var(--mono);font-size:9px">client_id</span>. Row-level security isolates clients. All downstream features — pre-approval gate, portal, reports — read from here.</div>
+    <div class="p-mono">vehicles · trips · engine_faults<br>odometer_readings · exceptions<br>warranty_recall_status</div>
+  </div>
+
+</div>
+
+<!-- ── SCENARIOS ── -->
+<div class="sec">How you get there — five scenarios</div>
+
+<div class="cards">
+
+  <!-- ─── A: New client, no telematics ─── -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-dot" style="background:var(--green)"></div>
+      <div class="card-label" style="color:var(--green)">Scenario A</div>
+      <div class="card-title" style="color:var(--text-2)">No telematics at all</div>
+    </div>
+    <div class="card-body">
+      <div class="situation">
+        Client has <strong>zero existing telematics.</strong> Paper-based or spreadsheet maintenance tracking. Jay starts fresh.
+      </div>
+      <div class="flow">
+        <div class="flow-step"><span class="flow-n">1</span><span>Jay orders <em>GeoTab GO devices</em> through MyAdmin → ships to client's yard</span></div>
+        <div class="flow-step"><span class="flow-n">2</span><span>Jay orders <em>installation service</em> — Geotab assigns a certified installer near the client (no physical presence needed from Jay)</span></div>
+        <div class="flow-step"><span class="flow-n">3</span><span>Jay <em>creates the MyGeotab database</em> via automated onboarding API — loads serial numbers, time zone, exception rules, groups</span></div>
+        <div class="flow-step"><span class="flow-n">4</span><span>Jay <em>creates a service account</em> in the database (client consented in the service agreement)</span></div>
+        <div class="flow-step"><span class="flow-n">5</span><span>Installer visits yard, plugs devices into OBD-II ports, verifies all lights green. <em>Data starts flowing within minutes.</em></span></div>
+        <div class="flow-step"><span class="flow-n">6</span><span>Railway polling worker is added for this client. Pipeline is live.</span></div>
+      </div>
+      <div class="outcome" style="background:var(--green-dim);border:1px solid var(--green)">
+        <div class="outcome-icon">✓</div>
+        <div class="outcome-text"><strong style="color:var(--green)">Cleanest path.</strong> Jay controls everything from day 1. No legacy data to migrate. Historical data starts accumulating from install date.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── B: Has GeoTab, cooperative old reseller ─── -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-dot" style="background:var(--blue)"></div>
+      <div class="card-label" style="color:var(--blue)">Scenario B</div>
+      <div class="card-title" style="color:var(--text-2)">Has GeoTab · old reseller cooperative</div>
+    </div>
+    <div class="card-body">
+      <div class="situation">
+        Client already has GeoTab devices installed and a MyGeotab database. Old reseller is willing to transfer. Client is in good contractual standing.
+      </div>
+      <div class="flow">
+        <div class="flow-step"><span class="flow-n">1</span><span><em>Client adds Jay as admin</em> in their existing MyGeotab database — 2 min in the portal. Instant data access, no reseller sign-off needed.</span></div>
+        <div class="flow-step"><span class="flow-n">2</span><span>Jay <em>creates service account</em> → polling worker spun up. <span class="ok">Pipeline live same day.</span> Full historical data accessible.</span></div>
+        <div class="flow-step"><span class="flow-n">3</span><span>In parallel: client signs <em>Transfer Billing form</em>, Jay opens MyAdmin ticket. Old reseller signs. Geotab moves billing (~$40/vehicle, 7–14 days).</span></div>
+        <div class="flow-step"><span class="flow-n">4</span><span>Once billing transfers, <em>client removes old reseller's users</em> from the database. Clean.</span></div>
+      </div>
+      <div class="outcome" style="background:var(--blue-dim);border:1px solid var(--blue)">
+        <div class="outcome-icon">✓</div>
+        <div class="outcome-text"><strong style="color:var(--blue)">Data access on day 1.</strong> Billing transfer runs in the background. Jay delivers value before the paperwork is done. Historical data (trips, faults, everything) preserved.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── C: Has GeoTab, old reseller uncooperative ─── -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-dot" style="background:var(--amber)"></div>
+      <div class="card-label" style="color:var(--amber)">Scenario C</div>
+      <div class="card-title" style="color:var(--text-2)">Has GeoTab · old reseller uncooperative</div>
+    </div>
+    <div class="card-body">
+      <div class="situation">
+        Client has GeoTab devices and a database. Old reseller is dragging their feet, refusing to sign the transfer form, or there's a billing dispute.
+      </div>
+      <div class="flow">
+        <div class="flow-step"><span class="flow-n">1</span><span><em>Client still owns their database.</em> They add Jay as admin regardless — old reseller cannot block this. Data access is immediate.</span></div>
+        <div class="flow-step"><span class="flow-n">2</span><span>Jay creates service account → <em>pipeline live same day.</em> Old reseller being uncooperative is irrelevant for data access.</span></div>
+        <div class="flow-step"><span class="flow-n">3</span><span>For billing: client submits transfer request to Geotab directly. <em>If old reseller refuses to sign, Geotab can process the transfer anyway</em> based on the client's signed form alone.</span></div>
+        <div class="flow-step"><span class="flow-n">4</span><span>Outstanding invoices with old reseller must be settled separately — that's a client-reseller contract matter, not a Geotab platform matter.</span></div>
+        <div class="flow-step"><span class="flow-n">–</span><span><span class="warn">Watch for:</span> if old reseller owns the devices (leased/bundled hardware), see Scenario D.</span></div>
+      </div>
+      <div class="outcome" style="background:var(--amber-dim);border:1px solid var(--amber)">
+        <div class="outcome-icon">⚡</div>
+        <div class="outcome-text"><strong style="color:var(--amber)">Data access is never blocked.</strong> Billing transfer may take longer if disputed, but Jay can run the full pipeline while it resolves. Key question to ask upfront: does the client own their devices?</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── D: Has GeoTab, devices leased from old reseller ─── -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-dot" style="background:var(--red)"></div>
+      <div class="card-label" style="color:var(--red)">Scenario D</div>
+      <div class="card-title" style="color:var(--text-2)">Has GeoTab · reseller owns the hardware</div>
+    </div>
+    <div class="card-body">
+      <div class="situation">
+        Client has GeoTab, but devices are <strong>leased or bundled</strong> with the old reseller's contract. If the client leaves, the reseller may deactivate or reclaim the hardware.
+      </div>
+      <div class="flow">
+        <div class="flow-step"><span class="flow-n">1</span><span><em>Act immediately:</em> client adds Jay as admin and Jay exports all historical data from MyGeotab before anything goes dark — trips, faults, odometers, exceptions as CSVs or via API bulk pull.</span></div>
+        <div class="flow-step"><span class="flow-n">2</span><span>Jay <em>ingests historical CSVs</em> into Supabase using a one-time bulk loader. This becomes the historical baseline.</span></div>
+        <div class="flow-step"><span class="flow-n">3</span><span>Jay orders <em>new GeoTab devices</em> via MyAdmin and creates a fresh database. Installer swaps hardware.</span></div>
+        <div class="flow-step"><span class="flow-n">4</span><span>New devices register to Jay's fresh database. Polling worker spins up on the new database. <em>Live data resumes.</em></span></div>
+        <div class="flow-step"><span class="flow-n">5</span><span>Historical data (from CSV) + new live data coexist in Supabase, both tagged with the same <span style="font-family:var(--mono);font-size:9px">client_id</span>. Continuity preserved.</span></div>
+      </div>
+      <div class="outcome" style="background:var(--red-dim);border:1px solid var(--red)">
+        <div class="outcome-icon">⚠</div>
+        <div class="outcome-text"><strong style="color:var(--red)">Historical data gap risk.</strong> Speed matters — export before devices go dark. There will be a hardware swap window (days) where no live data flows. Design ingestion to handle the two-source merge cleanly.</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /cards -->
+
+<!-- ─── E: No GeoTab (other provider) ─── -->
+<div style="margin-top:14px">
+<div class="card" style="border-color:var(--orange)">
+  <div class="card-head" style="background:var(--orange-dim)">
+    <div class="card-dot" style="background:var(--orange)"></div>
+    <div class="card-label" style="color:var(--orange)">Scenario E</div>
+    <div class="card-title" style="color:var(--text-2);font-size:12px">Has a different telematics provider (Samsara, Verizon Connect, Fleet Complete, etc.)</div>
+  </div>
+  <div class="card-body">
+    <div class="situation">
+      Client already has telematics from a non-GeoTab provider. Switching hardware mid-contract is expensive and disruptive.
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+
+      <div class="flow" style="padding-right:16px;border-right:1px solid var(--border)">
+        <div style="font-family:var(--mono);font-size:9px;color:var(--orange);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">Path 1 — CSV export (degraded, works now)</div>
+        <div class="flow-step"><span class="flow-n">1</span><span>Client exports data from their provider's portal — trips, odometers, exceptions — as CSV (most platforms offer this)</span></div>
+        <div class="flow-step"><span class="flow-n">2</span><span>Jay builds a <em>provider-specific CSV parser</em> that maps their column names to Jay's canonical schema</span></div>
+        <div class="flow-step"><span class="flow-n">3</span><span>Monthly export → email → ingestion agent → Supabase. Same email pipeline as Petro-Canada.</span></div>
+        <div class="flow-step"><span class="flow-n">–</span><span><span class="warn">Limitation:</span> batch only. No live pre-approval gate. Good enough for TCO analysis and reports; not enough for real-time invoice challenge.</span></div>
+      </div>
+
+      <div class="flow">
+        <div style="font-family:var(--mono);font-size:9px;color:var(--green);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">Path 2 — Provider API (if available)</div>
+        <div class="flow-step"><span class="flow-n">1</span><span>Check if provider has a developer API (Samsara yes; Verizon yes; Fleet Complete partial)</span></div>
+        <div class="flow-step"><span class="flow-n">2</span><span>Client grants Jay an API key or OAuth token from their account</span></div>
+        <div class="flow-step"><span class="flow-n">3</span><span>Jay builds a <em>provider-specific polling worker</em> — same architecture as GeoTab worker, different API endpoint and data model</span></div>
+        <div class="flow-step"><span class="flow-n">4</span><span>Data lands in the same Supabase schema, normalized from the provider's format. <span class="ok">Near-live data, full gate functionality.</span></span></div>
+        <div class="flow-step"><span class="flow-n">5</span><span>When client's contract expires, migrate to GeoTab for the native integration. Supabase data is already there.</span></div>
+      </div>
+
+    </div>
+    <div class="outcome" style="background:var(--orange-dim);border:1px solid var(--orange)">
+      <div class="outcome-icon">↗</div>
+      <div class="outcome-text"><strong style="color:var(--orange)">Don't lose the client over hardware.</strong> Start with CSV mode, deliver value, then migrate when their contract allows. The Supabase schema is provider-agnostic — <span style="font-family:var(--mono);font-size:9px">source_system</span> column tracks where each row came from.</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ── KEY QUESTION ── -->
+<div class="degraded-note" style="margin-top:20px">
+  <div class="dn-icon">🔑</div>
+  <div class="dn-body">
+    <div class="dn-title">The one question to ask every prospect in the first call</div>
+    <div class="dn-text">
+      <em>"Do you have any vehicle tracking or telematics today — and if so, do you own your devices or are they bundled with your current provider?"</em>
+      <br><br>
+      The answer determines which scenario you're in. Scenarios A–C are straightforward. Scenario D requires speed (export before devices go dark). Scenario E requires a provider-specific integration decision. Knowing upfront means you quote the right onboarding scope and set the right timeline expectations.
+    </div>
+  </div>
+</div>
+

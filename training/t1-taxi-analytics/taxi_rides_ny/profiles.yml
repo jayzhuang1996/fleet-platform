@@ -1,0 +1,38 @@
+# dbt connection profile
+#
+# WHAT THIS IS
+# This file tells dbt HOW to connect to your database.
+# It's the bridge between dbt and Supabase.
+#
+# WHERE THIS FILE LIVES
+# Option A (recommended for this project): keep it here in the project folder.
+#   Then always run dbt with: dbt run --profiles-dir .
+#   The dot means "look for profiles.yml in the current directory."
+#
+# Option B: copy to ~/.dbt/profiles.yml
+#   Then run dbt normally: dbt run
+#   Downside: one global file for all dbt projects — can get messy.
+#
+# WHY PORT 5432, NOT 6543
+# Port 5432 = direct Postgres connection (needed for dbt — requires DDL permissions)
+# Port 6543 = Supabase's connection pooler (PgBouncer — doesn't support DDL)
+# dbt creates tables and views, so it needs DDL. Always use 5432 for dbt.
+#
+# WHERE TO FIND YOUR CREDENTIALS
+# Supabase dashboard → your project → Settings → Database → Connection string
+# The password is your database password (set when you created the project).
+
+taxi_rides_ny:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('SUPABASE_DB_HOST') }}"
+      port: 5432
+      database: postgres
+      user: "{{ env_var('SUPABASE_DB_USER') }}"
+      password: "{{ env_var('SUPABASE_DB_PASSWORD') }}"
+      schema: taxi
+      threads: 4
+      keepalives_idle: 0
+      connect_timeout: 10

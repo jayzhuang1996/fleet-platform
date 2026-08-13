@@ -1,0 +1,11 @@
+# dbt package dependencies
+#
+# dbt_utils adds extra test macros that the base dbt install doesn't have.
+# We use it for: accepted_range (test that speed, fare, distance are within valid bounds)
+#
+# After adding this file, run: dbt deps
+# That command downloads packages into dbt_packages/ (same idea as npm install → node_modules)
+
+packages:
+  - package: dbt-labs/dbt_utils
+    version: [">=1.0.0", "<2.0.0"]

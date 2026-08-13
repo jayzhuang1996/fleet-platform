@@ -1,0 +1,22 @@
+services:
+  # ── Invoice extraction worker ────────────────────────────────────────────────
+  # Long-running process: polls job_runs every 5s, processes queued invoices.
+  # Render Background Worker type = no HTTP port, no spin-down, always running.
+  - type: worker
+    name: invoice-extract
+    runtime: python
+    plan: starter                         # $7/mo — required for background workers
+    rootDir: workers/invoice-extract
+    buildCommand: pip install -r requirements.txt
+    startCommand: python worker.py
+    envVars:
+      - key: PYTHONUNBUFFERED             # stream logs to Render dashboard live
+        value: "1"
+      - key: SUPABASE_URL
+        sync: false                       # set manually in Render dashboard
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

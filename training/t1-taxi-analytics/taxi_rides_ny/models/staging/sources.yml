@@ -1,0 +1,25 @@
+# sources.yml — tells dbt about tables it did NOT build
+#
+# WHAT IS A SOURCE
+# A source is a table that already exists in the database before dbt runs.
+# In this project: load_data.py creates taxi_raw.yellow_tripdata.
+# dbt didn't build it — but dbt needs to know it exists so staging models can reference it.
+#
+# HOW TO USE IT IN A MODEL
+# In a staging SQL file you write:  FROM {{ source('taxi_raw', 'yellow_tripdata') }}
+# dbt resolves that to the actual schema and table: taxi_raw.yellow_tripdata
+#
+# WHY NOT JUST WRITE taxi_raw.yellow_tripdata DIRECTLY IN SQL
+# Because source() creates a tracked dependency in the DAG.
+# dbt knows the staging model depends on this source.
+# It also lets you add source freshness tests later.
+
+version: 2
+
+sources:
+  - name: taxi_raw
+    schema: taxi_raw
+    description: "Raw NYC taxi data loaded by load_data.py. Never modified by dbt."
+    tables:
+      - name: yellow_tripdata
+        description: "Yellow taxi trips — one row per trip. Jan 2024."

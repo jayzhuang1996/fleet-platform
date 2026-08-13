@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Axle Advisory — Fleet Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<!-- Supabase JS SDK — the only external dependency -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:          #F5F6F8;
+  --surface:     #FFFFFF;
+  --surface2:    #F0F2F5;
+  --border:      #E2E6EC;
+  --border-mid:  #CDD3DC;
+  --accent:      #2D5B4C;
+  --accent-soft: rgba(45,91,76,.08);
+  --accent-mid:  rgba(45,91,76,.16);
+  --text:        #0F1923;
+  --text-2:      #3A4554;
+  --muted:       #7D8FA3;
+  --success:     #16A34A;
+  --success-bg:  #DCFCE7;
+  --warning:     #B45309;
+  --warning-bg:  #FEF3C7;
+  --error:       #DC2626;
+  --error-bg:    #FEE2E2;
+  --info:        #1D4ED8;
+  --info-bg:     #DBEAFE;
+  --sidebar-w:   232px;
+  --radius:      8px;
+  --font:        'Inter', -apple-system, sans-serif;
+  --mono:        'IBM Plex Mono', 'Menlo', monospace;
+}
+
+body { font-family:var(--font); background:var(--bg); color:var(--text); min-height:100vh; font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+#app { display:flex; min-height:100vh; }
+
+/* ── Sidebar ──────────────────────────────────── */
+#sidebar { width:var(--sidebar-w); background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; position:fixed; top:0; left:0; bottom:0; z-index:10; }
+.sidebar-logo { display:flex; align-items:center; gap:10px; padding:20px 18px; border-bottom:1px solid var(--border); }
+.logo-mark { width:32px; height:32px; background:var(--accent); border-radius:7px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; color:#fff; letter-spacing:-.5px; flex-shrink:0; }
+.logo-name { font-size:14px; font-weight:700; color:var(--text); letter-spacing:-.3px; }
+.logo-sub  { font-size:10px; color:var(--muted); letter-spacing:.4px; text-transform:uppercase; }
+
+.sidebar-nav { padding:12px 10px; flex:1; display:flex; flex-direction:column; gap:2px; overflow-y:auto; }
+.nav-section { font-size:10px; font-weight:600; color:var(--muted); letter-spacing:.7px; text-transform:uppercase; padding:10px 8px 6px; }
+.nav-item { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:var(--radius); cursor:pointer; color:var(--text-2); font-size:13.5px; font-weight:500; transition:background .12s, color .12s; user-select:none; }
+.nav-item:hover  { background:var(--surface2); color:var(--text); }
+.nav-item.active { background:var(--accent-soft); color:var(--accent); font-weight:600; }
+.nav-item.active .nav-icon { opacity:1; color:var(--accent); }
+.nav-icon { width:15px; height:15px; flex-shrink:0; opacity:.6; }
+.nav-badge { margin-left:auto; background:var(--accent); color:#fff; font-size:10px; font-weight:700; padding:1px 6px; border-radius:10px; min-width:18px; text-align:center; }
+.nav-badge.warn { background:#D97706; }
+
+.sidebar-footer { padding:14px 10px; border-top:1px solid var(--border); }
+.fleet-chip { padding:10px; background:var(--surface2); border-radius:var(--radius); }
+.fleet-chip-label { font-size:10px; color:var(--muted); font-weight:600; letter-spacing:.5px; text-transform:uppercase; margin-bottom:3px; }
+.fleet-chip-name  { font-size:13px; font-weight:600; color:var(--text); }
+.fleet-chip-sub   { font-size:11px; color:var(--muted); }
+
+/* ── Main ─────────────────────────────────────── */
+#main { margin-left:var(--sidebar-w); flex:1; display:flex; flex-direction:column; }
+.topbar { background:var(--surface); border-bottom:1px solid var(--border); padding:0 32px; height:56px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:5; }
+.topbar-title { font-size:15px; font-weight:600; color:var(--text); }
+.topbar-sub   { font-size:12px; color:var(--muted); }
+
+.btn { display:inline-flex; align-items:center; gap:7px; padding:7px 14px; border-radius:var(--radius); font-size:13px; font-weight:500; cursor:pointer; border:none; font-family:var(--font); transition:background .12s, opacity .12s; }
+.btn-ghost   { background:transparent; color:var(--text-2); border:1px solid var(--border); }
+.btn-ghost:hover { background:var(--surface2); }
+.btn-primary { background:var(--accent); color:#fff; }
+.btn-primary:hover { opacity:.88; }
+.btn-sm { padding:5px 10px; font-size:12px; }
+
+.content { padding:32px; flex:1; }
+.view { display:none; }
+.view.active { display:block; }
+.page-header { margin-bottom:24px; }
+.page-title  { font-size:22px; font-weight:700; color:var(--text); letter-spacing:-.5px; margin-bottom:3px; }
+.page-sub    { font-size:13px; color:var(--muted); }
+
+/* ── Cards ────────────────────────────────────── */
+.card { background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+.card-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.card-title { font-size:13px; font-weight:600; color:var(--text); }
+.card-sub   { font-size:12px; color:var(--muted); }
+.card-link  { font-size:12px; color:var(--accent); cursor:pointer; font-weight:500; }
+.card-body  { padding:16px 20px; }
+
+/* ── Stats ────────────────────────────────────── */
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px; }
+.stat-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:20px; position:relative; overflow:hidden; }
+.stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--accent); opacity:0; transition:opacity .2s; }
+.stat-card:hover::before { opacity:1; }
+.stat-label  { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; margin-bottom:8px; }
+.stat-value  { font-size:28px; font-weight:700; color:var(--text); letter-spacing:-.8px; line-height:1; margin-bottom:6px; }
+.stat-change { font-size:12px; color:var(--muted); }
+.stat-change.up   { color:var(--success); }
+.stat-change.warn { color:var(--warning); }
+
+/* ── Two col ──────────────────────────────────── */
+.two-col { display:grid; grid-template-columns:1fr 340px; gap:20px; }
+
+/* ── Activity ─────────────────────────────────── */
+.activity-item { display:flex; gap:12px; padding:13px 0; border-bottom:1px solid var(--border); }
+.activity-item:last-child { border-bottom:none; }
+.activity-dot { width:7px; height:7px; border-radius:50%; margin-top:6px; flex-shrink:0; }
+.dot-success { background:var(--success); }
+.dot-warn    { background:#F59E0B; }
+.dot-info    { background:var(--info); }
+.dot-muted   { background:var(--border-mid); }
+.activity-body  { flex:1; min-width:0; }
+.activity-title { font-size:13px; font-weight:500; color:var(--text); }
+.activity-meta  { font-size:12px; color:var(--muted); margin-top:2px; }
+.activity-amt   { font-family:var(--mono); font-size:12px; color:var(--text-2); margin-left:auto; padding-left:12px; flex-shrink:0; }
+
+/* ── Open items ───────────────────────────────── */
+.open-item { display:flex; align-items:flex-start; gap:10px; padding:12px 0; border-bottom:1px solid var(--border); }
+.open-item:last-child { border-bottom:none; }
+.oi-pill { font-size:10px; font-weight:700; padding:2px 7px; border-radius:10px; text-transform:uppercase; letter-spacing:.3px; white-space:nowrap; flex-shrink:0; margin-top:1px; }
+.pill-warn { background:var(--warning-bg); color:var(--warning); }
+.pill-ok   { background:var(--success-bg); color:var(--success); }
+.oi-title  { font-size:13px; font-weight:500; color:var(--text); }
+.oi-sub    { font-size:12px; color:var(--muted); margin-top:2px; }
+
+/* ── Status pills ─────────────────────────────── */
+.status-pill { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:600; padding:3px 9px; border-radius:10px; text-transform:uppercase; letter-spacing:.3px; }
+.status-pill::before { content:''; width:5px; height:5px; border-radius:50%; display:inline-block; }
+.pill-success { background:var(--success-bg); color:var(--success); }
+.pill-success::before { background:var(--success); }
+.pill-warning { background:var(--warning-bg); color:var(--warning); }
+.pill-warning::before { background:#F59E0B; }
+.pill-pending { background:var(--surface2); color:var(--muted); }
+.pill-pending::before { background:var(--border-mid); }
+.pill-info    { background:var(--info-bg); color:var(--info); }
+.pill-info::before { background:var(--info); }
+.pill-review  { background:#FEF3C7; color:#92400E; }
+.pill-review::before { background:#D97706; }
+
+/* ── Table ────────────────────────────────────── */
+.table-wrap { background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+table { width:100%; border-collapse:collapse; }
+thead { background:var(--surface2); }
+th { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; padding:10px 16px; text-align:left; border-bottom:1px solid var(--border); white-space:nowrap; }
+td { padding:12px 16px; border-bottom:1px solid var(--border); font-size:13px; color:var(--text); }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:var(--surface2); }
+.td-mono  { font-family:var(--mono); font-size:12px; color:var(--text-2); }
+.td-muted { color:var(--muted); }
+.td-r     { text-align:right; }
+
+/* ── Fleet ────────────────────────────────────── */
+.vehicle-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.vehicle-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:18px; cursor:pointer; transition:border-color .15s, box-shadow .15s; }
+.vehicle-card:hover { border-color:var(--accent-mid); box-shadow:0 4px 12px rgba(0,0,0,.06); }
+.vehicle-plate { font-family:var(--mono); font-size:14px; font-weight:700; color:var(--text); letter-spacing:1px; background:var(--surface2); border-radius:5px; padding:4px 10px; display:inline-block; margin-bottom:10px; border:1px solid var(--border); }
+.vehicle-model  { font-size:14px; font-weight:600; color:var(--text); margin-bottom:2px; }
+.vehicle-driver { font-size:12px; color:var(--muted); margin-bottom:14px; }
+.vehicle-meta   { display:flex; justify-content:space-between; }
+.vm-label { font-size:10px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+.vm-val   { font-size:13px; font-weight:600; color:var(--text); margin-top:2px; font-family:var(--mono); }
+
+/* ══════════════════════════════════════════════
+   UPLOAD — single inbox area
+   ══════════════════════════════════════════════ */
+.upload-wrap { max-width:660px; }
+
+.inbox-area {
+  background:var(--surface);
+  border:1.5px solid var(--border);
+  border-radius:12px;
+  padding:52px 40px 44px;
+  text-align:center;
+  cursor:pointer;
+  transition:border-color .15s, background .15s;
+  position:relative;
+  margin-bottom:20px;
+}
+.inbox-area:hover, .inbox-area.over {
+  border-color:var(--accent);
+  background:var(--accent-soft);
+}
+/* ledger-line texture at bottom */
+.inbox-area::after {
+  content:'';
+  position:absolute; bottom:0; left:0; right:0; height:6px;
+  background:repeating-linear-gradient(90deg, var(--border) 0, var(--border) 1px, transparent 1px, transparent 18px);
+  border-radius:0 0 12px 12px; opacity:.5;
+}
+
+.inbox-tray-icon {
+  width:52px; height:52px; background:var(--surface2); border-radius:10px;
+  display:flex; align-items:center; justify-content:center;
+  margin:0 auto 18px; border:1px solid var(--border);
+}
+.inbox-tray-icon svg { color:var(--accent); }
+
+.inbox-title { font-size:17px; font-weight:600; color:var(--text); margin-bottom:6px; letter-spacing:-.3px; }
+.inbox-sub   { font-size:13px; color:var(--muted); margin-bottom:22px; line-height:1.6; }
+.inbox-cta   {
+  display:inline-flex; align-items:center; gap:8px;
+  background:var(--accent); color:#fff;
+  padding:10px 22px; border-radius:var(--radius);
+  font-size:13px; font-weight:600; font-family:var(--font);
+  border:none; cursor:pointer;
+  transition:opacity .12s;
+}
+.inbox-cta:hover { opacity:.88; }
+.inbox-types {
+  display:flex; justify-content:center; gap:8px;
+  margin-top:18px; flex-wrap:wrap;
+}
+.type-chip { font-size:11px; font-weight:500; padding:3px 10px; background:var(--surface2); border:1px solid var(--border); border-radius:20px; color:var(--text-2); font-family:var(--mono); }
+
+input[type="file"] { display:none; }
+
+/* email forward row */
+.email-row {
+  background:var(--surface); border:1px solid var(--border); border-radius:10px;
+  padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:16px;
+}
+.email-label { font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.5px; margin-bottom:3px; }
+.email-val   { font-family:var(--mono); font-size:14px; color:var(--text); }
+.copy-btn {
+  font-size:12px; font-weight:500; color:var(--accent);
+  background:var(--accent-soft); border:1px solid var(--accent-mid);
+  padding:6px 14px; border-radius:6px; cursor:pointer; font-family:var(--font);
+  white-space:nowrap; flex-shrink:0; transition:background .12s;
+}
+.copy-btn:hover { background:var(--accent-mid); }
+
+/* ── Processing queue ─────────────────────────── */
+#upload-queue { margin-top:24px; display:flex; flex-direction:column; gap:10px; }
+
+.proc-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:10px; padding:16px 18px;
+  display:flex; align-items:flex-start; gap:14px;
+}
+.proc-file-icon { font-size:22px; flex-shrink:0; margin-top:1px; }
+.proc-info  { flex:1; min-width:0; }
+.proc-name  { font-size:13px; font-weight:500; color:var(--text); margin-bottom:8px; }
+.proc-steps { font-family:var(--mono); font-size:12px; line-height:1.9; }
+.step-done    { color:var(--border-mid); }
+.step-active  { color:var(--accent); }
+.step-pending { color:var(--border-mid); }
+.proc-badge {
+  font-size:11px; font-weight:700; padding:3px 9px;
+  border-radius:10px; text-transform:uppercase; flex-shrink:0; white-space:nowrap;
+}
+.badge-reading   { background:var(--accent-soft); color:var(--accent); }
+.badge-checking  { background:var(--info-bg);     color:var(--info); }
+.badge-done      { background:var(--success-bg);  color:var(--success); }
+.badge-error     { background:var(--error-bg);    color:var(--error); }
+
+/* ── Finding card ─────────────────────────────── */
+.finding-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; margin-bottom:12px; overflow:hidden; }
+.finding-header { padding:18px 20px; border-bottom:1px solid var(--border); display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.finding-vh-model { font-size:15px; font-weight:700; color:var(--text); margin-bottom:3px; }
+.finding-vh-vin   { font-family:var(--mono); font-size:11px; color:var(--muted); }
+.finding-vh-meta  { font-size:12px; color:var(--text-2); margin-top:4px; }
+.finding-shop-name { font-size:13px; font-weight:600; color:var(--text); text-align:right; }
+.finding-shop-date { font-size:12px; color:var(--muted); }
+
+.finding-verdict { margin:16px 20px; padding:16px 20px; border-radius:8px; border-left:4px solid transparent; }
+.verdict-warn { background:var(--warning-bg); border-color:#F59E0B; }
+.verdict-ok   { background:var(--success-bg); border-color:var(--success); }
+.verdict-label  { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.7px; margin-bottom:4px; }
+.verdict-warn .verdict-label { color:var(--warning); }
+.verdict-ok   .verdict-label { color:var(--success); }
+.verdict-title  { font-size:15px; font-weight:700; color:var(--text); margin-bottom:4px; }
+.verdict-reason { font-size:13px; color:var(--text-2); line-height:1.55; }
+.verdict-amount { font-size:22px; font-weight:700; margin-top:8px; font-family:var(--mono); }
+.verdict-amount.flag    { color:var(--warning); }
+.verdict-amount.savings { color:var(--success); }
+
+.missing-callout {
+  background:#FFFBEB; border:1px solid #FDE68A; border-radius:7px;
+  padding:10px 14px; font-size:13px; color:#78350F;
+  display:flex; align-items:flex-start; gap:8px; margin:0 20px 16px; line-height:1.5;
+}
+.missing-callout::before { content:'—'; font-family:var(--mono); font-weight:700; flex-shrink:0; margin-top:1px; }
+
+.finding-actions { padding:14px 20px; border-top:1px solid var(--border); display:flex; gap:10px; }
+
+/* ── Flags ────────────────────────────────────── */
+.flag-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; margin-bottom:12px; overflow:hidden; }
+.flag-header { padding:14px 18px; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--border); }
+.flag-type { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; padding:3px 8px; border-radius:6px; }
+.flag-type-dup    { background:var(--error-bg);   color:var(--error); }
+.flag-type-fuel   { background:var(--warning-bg); color:var(--warning); }
+.flag-type-conf   { background:var(--info-bg);    color:var(--info); }
+.flag-title { font-size:14px; font-weight:600; color:var(--text); }
+.flag-meta  { font-size:12px; color:var(--muted); margin-left:auto; }
+.flag-body  { padding:14px 18px; font-size:13px; color:var(--text-2); line-height:1.6; }
+.flag-actions { padding:12px 18px; border-top:1px solid var(--border); display:flex; gap:8px; }
+
+/* ── Reports ──────────────────────────────────── */
+.report-row  { display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid var(--border); }
+.report-row:last-child { border:none; }
+.report-label { font-size:13px; color:var(--text-2); }
+.report-val   { font-family:var(--mono); font-size:13px; font-weight:600; color:var(--text); }
+.report-val.flag { color:var(--warning); }
+.report-val.save { color:var(--success); }
+.report-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:20px; }
+
+/* ── Docs toolbar ─────────────────────────────── */
+.docs-toolbar { display:flex; align-items:center; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
+.search-box { display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:7px 12px; flex:1; max-width:300px; }
+.search-box input { border:none; background:transparent; outline:none; font-size:13px; color:var(--text); font-family:var(--font); width:100%; }
+.search-box input::placeholder { color:var(--muted); }
+.filter-chip { font-size:12px; padding:6px 12px; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:var(--text-2); cursor:pointer; font-family:var(--font); transition:background .12s; }
+.filter-chip:hover { background:var(--surface2); }
+.filter-chip.active { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:500; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ── Sidebar ──────────────────────────────────────────────── -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">AX</div>
+    <div><div class="logo-name">Axle Advisory</div><div class="logo-sub">Fleet Intelligence</div></div>
+  </div>
+
+  <div class="sidebar-nav">
+    <div class="nav-section">Overview</div>
+    <div class="nav-item active" data-view="home">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 6.5L8 2l6 4.5V14H2V6.5z"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" data-view="fleet">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="5" width="14" height="8" rx="1.5"/><path d="M4 5V3.5A1.5 1.5 0 015.5 2h5A1.5 1.5 0 0112 3.5V5"/><circle cx="4.5" cy="13" r="1.2" fill="currentColor" stroke="none"/><circle cx="11.5" cy="13" r="1.2" fill="currentColor" stroke="none"/></svg>
+      Fleet
+      <span class="nav-badge">18</span>
+    </div>
+
+    <div class="nav-section" style="margin-top:6px">Documents</div>
+    <div class="nav-item" data-view="upload">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 11V3M5 6l3-3 3 3"/><path d="M2 13h12"/></svg>
+      Submit invoice
+    </div>
+    <div class="nav-item" data-view="documents">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 2H4a1 1 0 00-1 1v10a1 1 0 001 1h8a1 1 0 001-1V6L9 2z"/><path d="M9 2v4h4"/><path d="M5 9h6M5 11.5h4"/></svg>
+      Invoices
+    </div>
+    <div class="nav-item" data-view="fuel">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 14V4a1 1 0 011-1h4l3 3v8"/><path d="M4 7h6"/><path d="M11 7v4a1 1 0 001 1h1"/></svg>
+      Fuel
+    </div>
+
+    <div class="nav-section" style="margin-top:6px">Review</div>
+    <div class="nav-item" data-view="findings">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v5l3 3"/><circle cx="8" cy="8" r="6"/></svg>
+      Findings
+      <span class="nav-badge warn">3</span>
+    </div>
+    <div class="nav-item" data-view="reports">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13V7l4-4 3 3 5-5"/><path d="M2 13h12"/></svg>
+      Reports
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="fleet-chip">
+      <div class="fleet-chip-label">Fleet Account</div>
+      <div class="fleet-chip-name">GTA HVAC Group</div>
+      <div class="fleet-chip-sub">18 vehicles · Toronto, ON</div>
+    </div>
+  </div>
+</nav>
+
+<!-- ── Main ─────────────────────────────────────────────────── -->
+<div id="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-sub"   id="topbar-sub">Week of Aug 4 – Aug 10, 2026</div>
+    </div>
+    <button class="btn btn-primary" onclick="showView('upload')">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 11V3M5 6l3-3 3 3"/><path d="M2 13h12"/></svg>
+      Submit invoice
+    </button>
+  </div>
+
+  <div class="content">
+
+    <!-- ══ DASHBOARD ════════════════════════════════════════ -->
+    <div id="view-home" class="view active">
+      <div class="page-header">
+        <div class="page-title">Good morning, Jay</div>
+        <div class="page-sub">3 items flagged for review · Last check 4 min ago</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-label">Active Vehicles</div><div class="stat-value">18</div><div class="stat-change up">↑ 2 added this month</div></div>
+        <div class="stat-card"><div class="stat-label">Recovered This Quarter</div><div class="stat-value">$3,140</div><div class="stat-change up">Warranty + overbilling</div></div>
+        <div class="stat-card"><div class="stat-label">Flagged for Review</div><div class="stat-value">3</div><div class="stat-change warn">Low confidence or anomaly</div></div>
+        <div class="stat-card"><div class="stat-label">Compliance</div><div class="stat-value">89%</div><div class="stat-change">16 of 18 current</div></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Recent checks</div><div class="card-sub">Extraction results and flags</div></div><a class="card-link" onclick="showView('documents')">View all →</a></div>
+          <div class="card-body" style="padding:0 20px">
+            <div class="activity-item"><div class="activity-dot dot-warn"></div><div class="activity-body"><div class="activity-title">Valvoline — Rear Diff Fluid</div><div class="activity-meta">Truck #07 · ABCD-1234 · 2 hrs ago · Flagged for review</div></div><div class="activity-amt">$342.30</div></div>
+            <div class="activity-item"><div class="activity-dot dot-success"></div><div class="activity-body"><div class="activity-title">Warranty credit recovered — J.C. Lewis Ford</div><div class="activity-meta">Van #12 · EFGH-5678 · Yesterday</div></div><div class="activity-amt" style="color:var(--success)">−$410.00</div></div>
+            <div class="activity-item"><div class="activity-dot dot-warn"></div><div class="activity-body"><div class="activity-title">Duplicate line flagged — Speedy Lube</div><div class="activity-meta">Van #03 · IJKL-9012 · Yesterday</div></div><div class="activity-amt" style="color:var(--warning)">$88.00</div></div>
+            <div class="activity-item"><div class="activity-dot dot-success"></div><div class="activity-body"><div class="activity-title">Petro-Canada statement — 22 transactions</div><div class="activity-meta">Multiple vehicles · Aug 7</div></div><div class="activity-amt">$4,218.60</div></div>
+            <div class="activity-item"><div class="activity-dot dot-warn"></div><div class="activity-body"><div class="activity-title">Premium fuel used — Van #09</div><div class="activity-meta">Regular required · Aug 6 · Policy breach</div></div><div class="activity-amt" style="color:var(--warning)">$67.40</div></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Open items</div><a class="card-link" onclick="showView('findings')">Review →</a></div>
+            <div class="card-body" style="padding:0 20px">
+              <div class="open-item"><span class="oi-pill pill-warn">Review</span><div><div class="oi-title">Valvoline rear diff invoice</div><div class="oi-sub">Confidence 0.71 · Truck #07</div></div></div>
+              <div class="open-item"><span class="oi-pill pill-warn">Flag</span><div><div class="oi-title">Speedy Lube overbilling</div><div class="oi-sub">Duplicate line item</div></div></div>
+              <div class="open-item"><span class="oi-pill pill-warn">Flag</span><div><div class="oi-title">Van #09 premium fuel</div><div class="oi-sub">Policy breach · Recurring driver</div></div></div>
+              <div class="open-item"><span class="oi-pill pill-ok">Done</span><div><div class="oi-title">Warranty credit confirmed</div><div class="oi-sub">J.C. Lewis · $410 recovered</div></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">This month</div></div>
+            <div class="card-body">
+              <div class="report-row"><span class="report-label">Maintenance</span><span class="report-val">$9,840</span></div>
+              <div class="report-row"><span class="report-label">Fuel</span><span class="report-val">$12,610</span></div>
+              <div class="report-row"><span class="report-label">Flagged</span><span class="report-val flag">$430</span></div>
+              <div class="report-row" style="border-top:1px solid var(--border);margin-top:4px;padding-top:10px"><span class="report-label" style="font-weight:600">Total</span><span class="report-val" style="font-size:15px">$22,450</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ FLEET ════════════════════════════════════════════ -->
+    <div id="view-fleet" class="view">
+      <div class="page-header"><div class="page-title">Fleet</div><div class="page-sub">18 vehicles · 16 active · 2 in service</div></div>
+      <div class="vehicle-grid" id="vehicle-grid"></div>
+    </div>
+
+    <!-- ══ SUBMIT INVOICE ════════════════════════════════════ -->
+    <div id="view-upload" class="view">
+      <div class="page-header">
+        <div class="page-title">Submit an invoice</div>
+        <div class="page-sub">Drop the file and we'll read it, check it, and flag anything worth your attention</div>
+      </div>
+
+      <div class="upload-wrap">
+        <!--
+          The inbox area handles both click-to-browse and drag-and-drop.
+          Clicking fires the hidden file input.
+          Drag events on the area set the .over class for visual feedback.
+        -->
+        <div class="inbox-area" id="inbox-area" onclick="document.getElementById('file-input').click()">
+          <input type="file" id="file-input" multiple accept="image/*,.pdf,.csv,.xlsx,.xls" />
+
+          <div class="inbox-tray-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+
+          <div class="inbox-title">Drop an invoice here</div>
+          <div class="inbox-sub">PDF, photograph, or fuel card export — drag it in or click to browse</div>
+
+          <button class="inbox-cta" onclick="event.stopPropagation(); document.getElementById('file-input').click()">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 11V3M5 6l3-3 3 3"/><path d="M2 13h12"/></svg>
+            Choose file
+          </button>
+
+          <div class="inbox-types">
+            <span class="type-chip">JPG</span>
+            <span class="type-chip">PNG</span>
+            <span class="type-chip">PDF</span>
+            <span class="type-chip">CSV</span>
+            <span class="type-chip">XLSX</span>
+          </div>
+        </div>
+
+        <!-- Email forward option — secondary, not the main CTA -->
+        <div class="email-row">
+          <div>
+            <div class="email-label">Or forward by email</div>
+            <div class="email-val">invoices@axleadvisory.app</div>
+          </div>
+          <button class="copy-btn" id="copy-btn" onclick="copyEmail()">Copy address</button>
+        </div>
+
+        <!-- Processing queue — items appear here as files are submitted -->
+        <div id="upload-queue"></div>
+      </div>
+    </div>
+
+    <!-- ══ INVOICES TABLE ════════════════════════════════════ -->
+    <div id="view-documents" class="view">
+      <div class="page-header"><div class="page-title">Invoices</div><div class="page-sub" id="docs-sub">All submitted documents and their check results</div></div>
+      <div class="docs-toolbar">
+        <div class="search-box">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--muted)" stroke-width="1.5"><circle cx="7" cy="7" r="5"/><path d="M12 12l2.5 2.5"/></svg>
+          <input type="text" id="docs-search" placeholder="Vendor, plate, or invoice number…" oninput="filterDocs()" />
+        </div>
+        <button class="filter-chip active" data-filter="all">All</button>
+        <button class="filter-chip" data-filter="queued">Queued</button>
+        <button class="filter-chip" data-filter="done">Done</button>
+        <button class="filter-chip" data-filter="failed">Failed</button>
+        <button class="btn btn-ghost btn-sm" onclick="loadInvoices()" style="margin-left:auto">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M13.5 2.5A6.5 6.5 0 102 9"/><path d="M2 5V9h4"/></svg>
+          Refresh
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>File</th><th>Submitted</th><th>Source</th><th>Job status</th><th>Result</th></tr></thead>
+          <tbody id="docs-table-body">
+            <tr id="docs-loading-row">
+              <td colspan="5" style="text-align:center;padding:32px;color:var(--muted);font-family:var(--mono);font-size:12px">Loading…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="finding-detail" style="display:none;margin-top:24px">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px">
+          <span onclick="hideFinding()" style="cursor:pointer;color:var(--accent)">← Back to invoices</span>
+          <span style="margin:0 6px">·</span><span>Valvoline — Aug 8, 2026</span>
+        </div>
+        <div class="finding-card">
+          <div class="finding-header">
+            <div><div class="finding-vh-model">2022 Ram 1500 — Truck #07</div><div class="finding-vh-vin">VIN &nbsp;1C6SRFFT3NN123456</div><div class="finding-vh-meta">142,880 km · Driver: Mike T.</div></div>
+            <div><div class="finding-shop-name">Valvoline Instant Oil Change</div><div class="finding-shop-date">Aug 8, 2026 · Invoice #VAL-44812</div></div>
+          </div>
+          <table style="width:100%">
+            <thead><tr><th>Description</th><th>Type</th><th>Qty</th><th class="td-r">Unit</th><th class="td-r">Amount</th></tr></thead>
+            <tbody>
+              <tr><td>Rear differential fluid exchange</td><td class="td-muted">Parts + Labour</td><td>1</td><td class="td-mono td-r">$290.00</td><td class="td-mono td-r">$290.00</td></tr>
+              <tr><td>HST (13%)</td><td class="td-muted">Tax</td><td>—</td><td class="td-mono td-r">—</td><td class="td-mono td-r">$52.30</td></tr>
+              <tr style="background:var(--surface2)"><td colspan="4" style="text-align:right;font-weight:600">Total</td><td class="td-mono td-r" style="font-weight:700">$342.30</td></tr>
+            </tbody>
+          </table>
+          <div class="missing-callout">Couldn't read the odometer on this one — the photo cuts off below the total. Want to enter it, or I can follow up with Valvoline directly.</div>
+          <div class="finding-verdict verdict-warn">
+            <div class="verdict-label">Requires review</div>
+            <div class="verdict-title">Book hours don't match this job</div>
+            <div class="verdict-reason">Rear diff fluid on a Ram 1500 typically runs 0.6–0.8 hrs at $120–145/hr. Valvoline bundled it at $290 with no labour breakdown — above the expected range of $195–235. Worth asking for an itemized copy before paying.</div>
+            <div class="verdict-amount flag">$55–95 flagged</div>
+          </div>
+          <div class="finding-actions">
+            <button class="btn btn-primary">Send question to shop</button>
+            <button class="btn btn-ghost">Mark reviewed</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ FUEL ══════════════════════════════════════════════ -->
+    <div id="view-fuel" class="view">
+      <div class="page-header"><div class="page-title">Fuel</div><div class="page-sub">Receipts and fleet card transactions</div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Vehicle</th><th>Station</th><th>Grade</th><th class="td-r">Litres</th><th class="td-r">$/L</th><th class="td-r">Total</th><th>Note</th></tr></thead>
+          <tbody>
+            <tr><td class="td-muted">Aug 7</td><td class="td-mono">ABCD-1234</td><td>Petro-Canada</td><td>Regular</td><td class="td-mono td-r">87.4</td><td class="td-mono td-r">1.649</td><td class="td-mono td-r">$144.16</td><td></td></tr>
+            <tr style="background:#FFFBEB"><td class="td-muted">Aug 6</td><td class="td-mono">QRST-7890</td><td>Petro-Canada</td><td style="color:var(--warning);font-weight:600">Premium</td><td class="td-mono td-r">41.2</td><td class="td-mono td-r">1.849</td><td class="td-mono td-r">$76.18</td><td style="font-size:12px;color:var(--warning)">Policy: regular only</td></tr>
+            <tr><td class="td-muted">Aug 6</td><td class="td-mono">EFGH-5678</td><td>Shell</td><td>Regular</td><td class="td-mono td-r">62.0</td><td class="td-mono td-r">1.639</td><td class="td-mono td-r">$101.62</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ FINDINGS ══════════════════════════════════════════ -->
+    <div id="view-findings" class="view">
+      <div class="page-header"><div class="page-title">Findings</div><div class="page-sub">3 items need your attention</div></div>
+      <div class="flag-card">
+        <div class="flag-header"><span class="flag-type flag-type-conf">Low confidence</span><div style="margin-left:6px"><div class="flag-title">Valvoline rear diff fluid — Truck #07</div></div><div class="flag-meta">Aug 8 · $342.30</div></div>
+        <div class="flag-body">Couldn't separate labour from parts — Valvoline bundled the job at $290 with no line-item breakdown. The total is above what the book shows for this service ($195–235 range). Recommend asking the shop for an itemized copy before paying.</div>
+        <div class="flag-actions"><button class="btn btn-primary">Send question to shop</button><button class="btn btn-ghost">Mark reviewed</button></div>
+      </div>
+      <div class="flag-card">
+        <div class="flag-header"><span class="flag-type flag-type-dup">Duplicate line</span><div style="margin-left:6px"><div class="flag-title">Speedy Lube — Van #03</div></div><div class="flag-meta">Aug 7 · $88.00</div></div>
+        <div class="flag-body">"Oil filter" appears twice at $12 each. The second charge was added at a different line position — a common sign of accidental double-entry. $12 to recover, but worth confirming with the shop.</div>
+        <div class="flag-actions"><button class="btn btn-primary">Send question to shop</button><button class="btn btn-ghost">Mark reviewed</button></div>
+      </div>
+      <div class="flag-card">
+        <div class="flag-header"><span class="flag-type flag-type-fuel">Policy breach</span><div style="margin-left:6px"><div class="flag-title">Premium fuel — Van #09 (QRST-7890)</div></div><div class="flag-meta">Aug 6 · +$7.96 vs regular</div></div>
+        <div class="flag-body">Van #09 is spec'd for regular unleaded. Second time in 6 weeks this driver fuelled with premium — about $90/year at this rate if it continues.</div>
+        <div class="flag-actions"><button class="btn btn-primary">Note for driver</button><button class="btn btn-ghost">Mark reviewed</button></div>
+      </div>
+    </div>
+
+    <!-- ══ REPORTS ═══════════════════════════════════════════ -->
+    <div id="view-reports" class="view">
+      <div class="page-header"><div class="page-title">Reports</div><div class="page-sub">Monthly spend summaries and savings tracking</div></div>
+      <div class="report-grid">
+        <div class="card">
+          <div class="card-header"><div class="card-title">August 2026 — to date</div></div>
+          <div class="card-body">
+            <div class="report-row"><span class="report-label">Maintenance</span><span class="report-val">$9,840</span></div>
+            <div class="report-row"><span class="report-label">Fuel</span><span class="report-val">$12,610</span></div>
+            <div class="report-row"><span class="report-label">Recovered</span><span class="report-val save">−$410</span></div>
+            <div class="report-row"><span class="report-label">Flagged (open)</span><span class="report-val flag">$430</span></div>
+            <div class="report-row" style="border-top:1px solid var(--border);margin-top:4px;padding-top:10px"><span class="report-label" style="font-weight:600">Net spend</span><span class="report-val" style="font-size:15px">$22,040</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Q3 2026 — recovered</div></div>
+          <div class="card-body">
+            <div class="report-row"><span class="report-label">Warranty credits</span><span class="report-val save">−$1,840</span></div>
+            <div class="report-row"><span class="report-label">Overbilling</span><span class="report-val save">−$680</span></div>
+            <div class="report-row"><span class="report-label">Duplicate charges</span><span class="report-val save">−$320</span></div>
+            <div class="report-row"><span class="report-label">Labour disputes</span><span class="report-val save">−$300</span></div>
+            <div class="report-row" style="border-top:1px solid var(--border);margin-top:4px;padding-top:10px"><span class="report-label" style="font-weight:600">Total recovered</span><span class="report-val save" style="font-size:15px">−$3,140</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ════════════════════════════════════════════════════════════
+// 1. SUPABASE CONNECTION
+// ════════════════════════════════════════════════════════════
+//
+// createClient() takes two things:
+//   • the project URL  — tells the SDK which Supabase project to talk to
+//   • the anon key     — a public JWT that identifies this app; safe to
+//                        embed because Row Level Security enforces what
+//                        the anonymous role can actually touch
+//
+const SUPABASE_URL  = 'https://dxckwrzhtxovkrfvywws.supabase.co';
+const ANON_KEY      = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR4Y2t3cnpodHhvdmtyZnZ5d3dzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNzk2NDcsImV4cCI6MjEwMDg1NTY0N30.gEzs9TdfMdPQ1SMuo-LrYaD6TnvZioBSfq9aegR2izs';
+
+// Without auth, client_id must be a real row in the clients table.
+// We seeded this UUID in the migration — it's the "GTA HVAC Group (Demo)" test account.
+// When auth is added, this becomes: supabase.auth.getUser() → user.id
+const TEST_CLIENT_ID = '00000000-0000-0000-0000-000000000001';
+
+const sb = window.supabase.createClient(SUPABASE_URL, ANON_KEY);
+
+
+// ════════════════════════════════════════════════════════════
+// 2. CORE UPLOAD FUNCTION
+//    This is the only function that touches the backend.
+//    Three writes, in order:
+//      A. Supabase Storage  → the raw file bytes
+//      B. raw_documents     → metadata row linking file to client
+//      C. job_runs          → work order for the worker
+// ════════════════════════════════════════════════════════════
+
+async function submitToBackend(file) {
+  // ── A. Build the storage path ────────────────────────────
+  // Pattern: documents/{client_id}/{timestamp}_{filename}
+  // The worker downloads from this exact path.
+  const ts       = Date.now();
+  const safeName = file.name.replace(/[^\w.\-]/g, '_');
+  const storagePath = `documents/${TEST_CLIENT_ID}/${ts}_${safeName}`;
+
+  // ── A. Upload file to Supabase Storage ───────────────────
+  // sb.storage.from('documents') → targets the 'documents' bucket
+  // .upload(path, file, options) → PUT the bytes at that path
+  // upsert:false means it will error if the file already exists
+  const { error: storageErr } = await sb.storage
+    .from('documents')
+    .upload(storagePath, file, {
+      contentType: file.type || 'application/octet-stream',
+      upsert: false,
+    });
+
+  if (storageErr) throw new Error(`Storage upload failed: ${storageErr.message}`);
+
+  // ── B. Insert a raw_documents row ────────────────────────
+  // raw_documents tracks every file ever submitted.
+  // The worker will read this row to find the file.
+  // .select('id').single() returns the new UUID so we can
+  // reference it in the job payload.
+  const { data: docRow, error: docErr } = await sb
+    .from('raw_documents')
+    .insert({
+      client_id:    TEST_CLIENT_ID,
+      storage_path: storagePath,       // where the file lives in Storage
+      source:       'portal_upload',   // enum: 'email' | 'portal_upload' | 'api'
+      filename:     file.name,
+      mime_type:    file.type || 'application/octet-stream',
+      is_test:      true,              // marks test data — worker checks this
+    })
+    .select('id')
+    .single();
+
+  if (docErr) throw new Error(`raw_documents insert failed: ${docErr.message}`);
+  const rawDocumentId = docRow.id;
+
+  // ── C. Queue a job_run ───────────────────────────────────
+  // job_runs is the work queue the worker polls every 5 seconds.
+  // type='invoice_extract' → worker.py picks this up
+  // status='queued'        → default; worker changes it to
+  //                          'running' then 'done' or 'failed'
+  // payload is a JSON blob the worker reads in handle(client_id, payload, conn):
+  //   payload.storage_path   → worker downloads the file from Storage
+  //   payload.raw_document_id → worker writes back to raw_documents on completion
+  const { error: jobErr } = await sb
+    .from('job_runs')
+    .insert({
+      client_id: TEST_CLIENT_ID,
+      type:      'invoice_extract',  // column is 'type', not 'job_type'
+      status:    'queued',
+      payload: {
+        storage_path:    storagePath,
+        raw_document_id: rawDocumentId,
+        filename:        file.name,
+      },
+    });
+
+  if (jobErr) throw new Error(`job_runs insert failed: ${jobErr.message}`);
+
+  return { storagePath, rawDocumentId };
+}
+
+
+// ════════════════════════════════════════════════════════════
+// 3. PROCESSING UI
+//    Shows the actual steps the pipeline runs, in order.
+//    Client-side steps (upload, insert) happen for real.
+//    Backend steps (Gemini, Claude, ATA map) are simulated
+//    in the UI — they run in the worker process, not here.
+// ════════════════════════════════════════════════════════════
+
+const STEPS_VISION = [
+  'Uploading file…',
+  'Queuing extraction job…',
+  'Reading invoice…',       // worker: Gemini Flash
+  'Matching vehicle…',      // worker: linker.py (coming soon)
+  'Checking line items…',   // worker: anomaly.py
+  'Done.',
+];
+const STEPS_CSV = [
+  'Uploading file…',
+  'Queuing extraction job…',
+  'Parsing fuel card export…',
+  'Matching vehicle plates…',
+  'Checking fuel grades…',
+  'Done.',
+];
+
+function fileIcon(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  if (['jpg','jpeg','png','webp','heic'].includes(ext)) return '🖼️';
+  if (ext === 'pdf')  return '📄';
+  if (['csv','xlsx','xls'].includes(ext)) return '📊';
+  return '📎';
+}
+
+async function processFile(file) {
+  const isCSV  = /\.(csv|xlsx|xls)$/i.test(file.name);
+  const steps  = isCSV ? STEPS_CSV : STEPS_VISION;
+  const queue  = document.getElementById('upload-queue');
+
+  // Build the processing card
+  const id   = 'qi-' + Date.now() + Math.random().toString(36).slice(2);
+  const card = document.createElement('div');
+  card.className = 'proc-card';
+  card.id = id;
+  card.innerHTML = `
+    <div class="proc-file-icon">${fileIcon(file.name)}</div>
+    <div class="proc-info">
+      <div class="proc-name">${file.name}</div>
+      <div class="proc-steps" id="${id}-steps"></div>
+    </div>
+    <span class="proc-badge badge-reading" id="${id}-badge">Uploading</span>
+  `;
+  queue.prepend(card);
+
+  const stepsEl = document.getElementById(`${id}-steps`);
+  const badge   = document.getElementById(`${id}-badge`);
+
+  let current = 0;
+
+  function render() {
+    stepsEl.innerHTML = steps.map((s, i) => {
+      if (i < current)  return `<div class="step-done">✓ ${s}</div>`;
+      if (i === current) return `<div class="step-active">▶ ${s}</div>`;
+      return `<div class="step-pending">  ${s}</div>`;
+    }).join('');
+  }
+  render();
+
+  // ── Steps 0+1 happen for real against Supabase ───────────
+  try {
+    // Step 0: "Uploading file…"
+    current = 0; render();
+    await new Promise(r => setTimeout(r, 200)); // tiny pause so UI shows
+
+    const { storagePath, rawDocumentId } = await submitToBackend(file);
+
+    // Step 1: "Queuing extraction job…" — already done inside submitToBackend
+    current = 1; render();
+    badge.textContent = 'Queued';
+    badge.className   = 'proc-badge badge-checking';
+    await new Promise(r => setTimeout(r, 400));
+
+    // ── Steps 2+ are simulated — worker runs these on its own ──
+    // In production: the worker picks up the job, processes it,
+    // and updates job_runs.status + job_runs.result. The portal
+    // would poll job_runs WHERE id = jobId to show real progress.
+    const backendDelay = isCSV ? 600 : 900;
+    for (let i = 2; i < steps.length; i++) {
+      await new Promise(r => setTimeout(r, backendDelay));
+      current = i;
+      render();
+    }
+
+    badge.textContent = 'Done';
+    badge.className   = 'proc-badge badge-done';
+    addToInvoicesTable(file.name, storagePath, rawDocumentId);
+
+  } catch (err) {
+    // Honest error: show what went wrong, don't swallow it
+    stepsEl.innerHTML += `<div style="color:var(--error);margin-top:6px">— ${err.message}</div>`;
+    badge.textContent = 'Error';
+    badge.className   = 'proc-badge badge-error';
+    console.error('[upload]', err);
+  }
+}
+
+function addToInvoicesTable(filename, storagePath, rawDocumentId) {
+  const tbody = document.getElementById('docs-table-body');
+  const now   = new Date();
+  const date  = now.toLocaleString('en-CA', { month:'short', day:'numeric' });
+  const row   = document.createElement('tr');
+  row.innerHTML = `
+    <td>
+      <div style="font-weight:500">${filename}</div>
+      <div class="td-muted" style="font-size:11px;margin-top:2px;font-family:var(--mono)">${rawDocumentId ? rawDocumentId.split('-')[0] + '…' : ''}</div>
+    </td>
+    <td class="td-muted">—</td>
+    <td class="td-muted">—</td>
+    <td class="td-muted">${date}</td>
+    <td class="td-mono">—</td>
+    <td><span class="status-pill pill-pending">Queued</span></td>
+  `;
+  tbody.prepend(row);
+}
+
+
+// ════════════════════════════════════════════════════════════
+// 4. DRAG AND DROP
+//    Events attach to the inbox-area div, not the whole page,
+//    so only that zone lights up when dragging.
+// ════════════════════════════════════════════════════════════
+
+const area  = document.getElementById('inbox-area');
+const input = document.getElementById('file-input');
+
+area.addEventListener('dragover',  e => { e.preventDefault(); area.classList.add('over'); });
+area.addEventListener('dragleave', e => { area.classList.remove('over'); });
+area.addEventListener('drop', e => {
+  e.preventDefault();
+  area.classList.remove('over');
+  [...e.dataTransfer.files].forEach(processFile);
+});
+
+// click-to-browse (the onclick on .inbox-area calls file-input.click())
+input.addEventListener('change', () => {
+  [...input.files].forEach(processFile);
+  input.value = '';
+});
+
+
+// ════════════════════════════════════════════════════════════
+// 5. NAVIGATION
+// ════════════════════════════════════════════════════════════
+
+const VIEW_META = {
+  home:      ['Dashboard',      'Week of Aug 4 – Aug 10, 2026'],
+  fleet:     ['Fleet',          '18 vehicles registered'],
+  upload:    ['Submit invoice', 'Drop the file — we handle the rest'],
+  documents: ['Invoices',       'All submitted documents and check results'],
+  fuel:      ['Fuel',           'Receipts and fleet card transactions'],
+  findings:  ['Findings',       '3 items flagged for review'],
+  reports:   ['Reports',        'Monthly spend and savings tracking'],
+};
+
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  const nav = document.querySelector(`.nav-item[data-view="${name}"]`);
+  if (nav) nav.classList.add('active');
+  const [title, sub] = VIEW_META[name] || [name, ''];
+  document.getElementById('topbar-title').textContent = title;
+  document.getElementById('topbar-sub').textContent   = sub;
+  if (name !== 'documents') hideFinding();
+  if (name === 'documents') loadInvoices();
+}
+
+
+// ════════════════════════════════════════════════════════════
+// LIVE INVOICES TABLE
+// Queries raw_documents (every file ever submitted) and
+// job_runs (status of the extraction job for each file).
+// The two tables are linked via job_runs.payload.raw_document_id.
+// ════════════════════════════════════════════════════════════
+
+let _allDocs = [];   // cache for client-side filter/search
+
+async function loadInvoices() {
+  const tbody = document.getElementById('docs-table-body');
+  tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--muted);font-family:var(--mono);font-size:12px">Loading…</td></tr>`;
+
+  // Fetch raw_documents — one row per submitted file
+  const { data: docs, error: docsErr } = await sb
+    .from('raw_documents')
+    .select('id, filename, storage_path, source, mime_type, is_test, created_at')
+    .eq('client_id', TEST_CLIENT_ID)
+    .order('created_at', { ascending: false });
+
+  if (docsErr) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--error);font-family:var(--mono);font-size:12px">— ${docsErr.message}</td></tr>`;
+    return;
+  }
+
+  // Fetch all job_runs for this client — we'll match to docs by payload.raw_document_id
+  const { data: jobs } = await sb
+    .from('job_runs')
+    .select('id, type, status, payload, result, error, created_at, updated_at')
+    .eq('client_id', TEST_CLIENT_ID)
+    .order('created_at', { ascending: false });
+
+  // Build a lookup: raw_document_id → job_run
+  const jobByDoc = {};
+  (jobs || []).forEach(j => {
+    const rid = j.payload?.raw_document_id;
+    if (rid) jobByDoc[rid] = j;
+  });
+
+  // Merge
+  _allDocs = (docs || []).map(d => ({ doc: d, job: jobByDoc[d.id] || null }));
+
+  const sub = document.getElementById('docs-sub');
+  if (sub) sub.textContent = `${_allDocs.length} document${_allDocs.length !== 1 ? 's' : ''} submitted`;
+
+  renderDocsTable(_allDocs);
+}
+
+function renderDocsTable(rows) {
+  const tbody  = document.getElementById('docs-table-body');
+  const search = (document.getElementById('docs-search')?.value || '').toLowerCase();
+  const filter = document.querySelector('.filter-chip.active')?.dataset.filter || 'all';
+
+  const filtered = rows.filter(({ doc, job }) => {
+    const status = job?.status || 'no_job';
+    if (filter !== 'all' && status !== filter) return false;
+    if (search) {
+      const hay = `${doc.filename} ${doc.source} ${job?.result?.vendor_name || ''}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:40px;color:var(--muted);font-family:var(--mono);font-size:12px">No documents match</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(({ doc, job }) => {
+    const date  = new Date(doc.created_at).toLocaleString('en-CA', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false });
+    const src   = { portal_upload:'Upload', email:'Email', api:'API' }[doc.source] || doc.source;
+
+    // Derive display values from job.result if the worker has run
+    const result  = job?.result;
+    const vendor  = result?.vendor_name || result?.invoices?.[0]?.vendor_name || '—';
+    const total   = result?.total       || result?.invoices?.[0]?.total;
+    const totalFmt = total != null ? `$${Number(total).toFixed(2)}` : '—';
+
+    // Status pill
+    const status = job?.status || 'no_job';
+    const pill   = statusPill(status, result, job?.error);
+
+    // Result summary
+    const summary = resultSummary(status, result, job?.error, doc.filename);
+
+    return `<tr>
+      <td>
+        <div style="font-weight:500">${doc.filename}</div>
+        <div class="td-muted" style="font-size:11px;margin-top:2px;font-family:var(--mono)">${doc.id.split('-')[0]}…</div>
+      </td>
+      <td class="td-muted" style="font-size:12px">${date}</td>
+      <td class="td-mono">${src}</td>
+      <td>${pill}</td>
+      <td style="font-size:12px;color:var(--text-2)">${summary}</td>
+    </tr>`;
+  }).join('');
+}
+
+function statusPill(status, result, error) {
+  if (status === 'queued')  return `<span class="status-pill pill-pending">Queued</span>`;
+  if (status === 'running') return `<span class="status-pill pill-info">Processing</span>`;
+  if (status === 'failed')  return `<span class="status-pill pill-warning">Failed</span>`;
+  if (status === 'done') {
+    if (result?.rejected)    return `<span class="status-pill pill-warning">Rejected</span>`;
+    const low = result?.invoices?.some(i => i.confidence < 0.85) ||
+                result?.fuel_receipts?.some(f => f.confidence < 0.85);
+    return low
+      ? `<span class="status-pill pill-review">Review</span>`
+      : `<span class="status-pill pill-success">Done</span>`;
+  }
+  return `<span class="status-pill pill-pending">Pending</span>`;
+}
+
+function resultSummary(status, result, error, filename) {
+  if (status === 'queued')  return `Waiting for worker`;
+  if (status === 'running') return `Extracting…`;
+  if (status === 'failed')  return error ? `<span style="color:var(--error)">${error.slice(0, 60)}</span>` : 'Worker error';
+  if (status === 'done') {
+    if (result?.rejected) return result.rejection_reason || 'Document rejected';
+    const inv  = result?.invoices?.length || 0;
+    const fuel = result?.fuel_receipts?.length || 0;
+    const parts = [];
+    if (inv)  parts.push(`${inv} invoice${inv>1?'s':''}`);
+    if (fuel) parts.push(`${fuel} receipt${fuel>1?'s':''}`);
+    return parts.length ? parts.join(' · ') : 'Extracted';
+  }
+  return '—';
+}
+
+function filterDocs() { renderDocsTable(_allDocs); }
+
+// Filter chip clicks re-render the cached rows
+document.querySelectorAll('.filter-chip[data-filter]').forEach(c => c.addEventListener('click', function() {
+  this.closest('.docs-toolbar').querySelectorAll('.filter-chip').forEach(x => x.classList.remove('active'));
+  this.classList.add('active');
+  renderDocsTable(_allDocs);
+}));
+
+document.querySelectorAll('.nav-item').forEach(item =>
+  item.addEventListener('click', () => showView(item.dataset.view))
+);
+
+function showFinding() { document.getElementById('finding-detail').style.display = 'block'; document.getElementById('finding-detail').scrollIntoView({ behavior:'smooth' }); }
+function hideFinding() { document.getElementById('finding-detail').style.display = 'none'; }
+
+// ── Fleet cards ───────────────────────────────────────────
+const VEHICLES = [
+  { plate:'ABCD-1234', model:'2022 Ram 1500',       driver:'Mike T.',    odo:'142,880 km', last:'Oil change — Aug 3' },
+  { plate:'EFGH-5678', model:'2021 Transit 250',    driver:'Sarah K.',   odo:'98,440 km',  last:'Brake service — Jul 28' },
+  { plate:'IJKL-9012', model:'2020 Sprinter 2500',  driver:'David L.',   odo:'203,110 km', last:'Tire rotation — Aug 1' },
+  { plate:'MNOP-3456', model:'2023 Ram 1500',        driver:'Carlos R.',  odo:'41,220 km',  last:'First service — Jul 15' },
+  { plate:'QRST-7890', model:'2021 Transit 350',    driver:'James W.',   odo:'117,600 km', last:'Rear diff fluid — Aug 7' },
+  { plate:'UVWX-2345', model:'2022 Sprinter 2500',  driver:'Unassigned', odo:'78,900 km',  last:'In service — Midas' },
+  { plate:'YZAB-6789', model:'2019 Transit 250',    driver:'Tom H.',     odo:'241,500 km', last:'Engine oil — Aug 4' },
+  { plate:'CDEF-0123', model:'2023 Ram ProMaster',  driver:'Anna P.',    odo:'29,800 km',  last:'Multi-point — Jul 22' },
+  { plate:'GHIJ-4567', model:'2021 Transit 150',    driver:'Ben S.',     odo:'155,200 km', last:'Coolant flush — Jul 30' },
+];
+
+document.addEventListener('DOMContentLoaded', () => {
+  const grid = document.getElementById('vehicle-grid');
+  VEHICLES.forEach(v => {
+    const c = document.createElement('div');
+    c.className = 'vehicle-card';
+    c.innerHTML = `<div class="vehicle-plate">${v.plate}</div><div class="vehicle-model">${v.model}</div><div class="vehicle-driver">${v.driver}</div><div class="vehicle-meta"><div><div class="vm-label">Odometer</div><div class="vm-val">${v.odo}</div></div><div style="text-align:right"><div class="vm-label">Last service</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${v.last}</div></div></div>`;
+    grid.appendChild(c);
+  });
+});
+
+// load invoices on first open
+document.addEventListener('DOMContentLoaded', () => {
+  if (document.getElementById('view-documents').classList.contains('active')) loadInvoices();
+});
+
+// ── Copy email ────────────────────────────────────────────
+function copyEmail() {
+  navigator.clipboard.writeText('invoices@axleadvisory.app').then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = 'Copy address'; }, 1800);
+  });
+}
+</script>
+</body>
+</html>

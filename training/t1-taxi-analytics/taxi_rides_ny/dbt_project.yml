@@ -1,0 +1,36 @@
+name: 'taxi_rides_ny'
+version: '1.0.0'
+config-version: 2
+
+# This name must match the profile name in profiles.yml
+profile: 'taxi_rides_ny'
+
+# Where dbt looks for files
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+# dbt's compiled SQL and run artifacts (never commit these)
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  taxi_rides_ny:
+    # staging/ → views
+    # Why views: staging reads raw data. Views are always fresh — no storage cost,
+    # no stale data. They're fast enough because intermediate/marts cache the results.
+    staging:
+      +materialized: view
+
+    # intermediate/ → tables
+    # Why tables: intermediate joins multiple staging views. Materializing as a table
+    # means the join runs once (at dbt run time), not every time the mart queries it.
+    intermediate:
+      +materialized: view
+
+    # marts/ → tables (the portal reads these)
+    # Why tables: the portal runs user queries against these. A table is pre-computed
+    # and fast. A view would re-run the entire transformation on every page load.
+    marts:
+      +materialized: table
